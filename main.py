@@ -1,43 +1,86 @@
-# Pioneer Clicker, Step 1: A Window and a Game Loop
-# This is Step 1. Steps 2 to 5 are on the Canvas page.
 
 import os
 import pygame
 
 # === SETUP ===
-# Make Python look for files (images, sounds, music) in the SAME folder as this .py file.
-# Without this line, you can get "FileNotFoundError: No file 'pete.png' found"
-# when VS Code runs your game from a different folder.
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
-pygame.init()                                  # Start PyGame so we can use it
-screen = pygame.display.set_mode((600, 700))   # Create a 600 by 700 pixel window
-pygame.display.set_caption("Pioneer Clicker")  # Text shown in the window's title bar
-clock = pygame.time.Clock()                    # Controls how fast the loop runs
+pygame.init()
+screen = pygame.display.set_mode((600, 700))
+pygame.display.set_caption("Pioneer Clicker")
+font = pygame.font.Font(None, 48)
+clock = pygame.time.Clock()
+
+# Load images
+click_img = pygame.image.load("flower.jpg")
+logo_img = pygame.image.load("Store.png")
+click_img = pygame.transform.scale(click_img, (300, 261))
+
+click_rect = click_img.get_rect(topleft=(150, 30))
+logo_rect = logo_img.get_rect(topleft=(180, 540))
+
+# === GAME VARIABLES ===
+score = 0
+ppc = 1
+cost = 100
+
+# NEW: Count how many times Pete is clicked
+click_count = 0
 
 # === MAIN GAME LOOP ===
-# This loop runs over and over until the player closes the window.
-# Each pass through the loop is called a "frame".
 running = True
 while running:
 
-    # --- Handle events (clicks, keys, closing the window) ---
+    # Handle events
     for event in pygame.event.get():
         if event.type == pygame.QUIT:
-            running = False                  # Player clicked the X to close the window
+            running = False
 
-    # --- Draw everything to the screen ---
-    # Always fill the background first, otherwise old frames stay visible.
-    screen.fill((255, 255, 255))             # White. Colors are (Red, Green, Blue).
+        if event.type == pygame.MOUSEBUTTONDOWN:
 
-    # Tell PyGame to actually show everything we just drew this frame.
+            # Did the player click on Pete?
+            if click_rect.collidepoint(event.pos):
+                score = score + ppc
+
+                # NEW: Count clicks
+                click_count = click_count + 1
+
+                # NEW: Every 10th click earns 10 bonus points
+                if click_count % 10 == 0:
+                    score = score + 10
+
+            # Did the player click on the logo and have enough points?
+            if logo_rect.collidepoint(event.pos) and score >= cost:
+                score = score - cost
+                ppc = ppc + 1
+                cost = int(cost * 1.5)
+
+    # Draw everything
+    screen.fill((255, 255, 255))
+
+    screen.blit(click_img, click_rect)
+
+    screen.blit(
+        font.render(f"Score: {score}", True, (0, 0, 0)),
+        (200, 360)
+    )
+
+    screen.blit(
+        font.render(f"PPC: {ppc}", True, (0, 0, 0)),
+        (200, 410)
+    )
+
+    screen.blit(
+        font.render(f"Upgrade: {cost}", True, (0, 0, 0)),
+        (200, 460)
+    )
+
+    # Only show the logo when the player can afford it
+    if score >= cost:
+        screen.blit(logo_img, logo_rect)
+
     pygame.display.flip()
 
-    # Wait so the loop runs at most 60 frames per second.
-    # Without this, the game runs as fast as your computer allows.
     clock.tick(60)
 
-# When the loop ends, shut PyGame down cleanly.
 pygame.quit()
-
-# ----- end of Step 1 -----
